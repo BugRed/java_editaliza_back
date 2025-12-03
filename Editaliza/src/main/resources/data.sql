@@ -14,7 +14,7 @@ VALUES (
     'url_img_sec.jpg', 
     CURRENT_TIMESTAMP(), 
     CURRENT_TIMESTAMP(), 
-    '01234567000189', 
+    '00000000000191', 
     NULL
 );
 
@@ -62,36 +62,36 @@ VALUES
 
 -- Inserções de editais... (supondo que a tabela editais e o enum EditalStatus existam)
 
--- Edital 1 (Proponente: Secretaria Municipal de Cultura / ID 1)
+-- Edital 1 (Manter como 'OPEN')
 INSERT INTO editais (title, description, publish_date, end_date, status, inscription_link, complete_edital_link, img_cover_url, created_at, updated_at, proposer_id)
 VALUES (
     'Fundo de Apoio à Cultura 2025',
     'Edital abrangente para projetos culturais em diversas áreas.',
     CURRENT_TIMESTAMP(),
-    DATEADD('DAY', 30, CURRENT_TIMESTAMP()), -- Exemplo: termina em 30 dias
-    'OPEN',
+    DATEADD('DAY', 30, CURRENT_TIMESTAMP()), 
+    'OPEN', -- Edital Publicado/Aberto (Conta 1)
     'http://link.inscricao.com/fundo2025',
     'http://link.edital.com/fundo2025_completo',
     'url_capa_fundo.jpg',
     CURRENT_TIMESTAMP(),
     CURRENT_TIMESTAMP(),
-    1 -- ID do PROPOSER: Secretaria Municipal de Cultura
+    1 
 );
 
--- Edital 2 (Proponente: Secretaria Municipal de Cultura / ID 1)
+-- Edital 2 (Alterar para 'DRAFT')
 INSERT INTO editais (title, description, publish_date, end_date, status, inscription_link, complete_edital_link, img_cover_url, created_at, updated_at, proposer_id)
 VALUES (
     'Bolsa de Residência Artística',
     'Residência voltada para artistas visuais em início de carreira.',
-    DATEADD('DAY', -10, CURRENT_TIMESTAMP()), -- Publicado há 10 dias
-    DATEADD('DAY', 15, CURRENT_TIMESTAMP()), -- Termina em 15 dias
-    'OPEN',
+    DATEADD('DAY', -10, CURRENT_TIMESTAMP()), 
+    DATEADD('DAY', 15, CURRENT_TIMESTAMP()), 
+    'DRAFT', -- 💡 CORREÇÃO: Edital em Rascunho (Não será retornado pelo endpoint público)
     'http://link.inscricao.com/residencia',
     'http://link.edital.com/residencia_completo',
     'url_capa_residencia.jpg',
     CURRENT_TIMESTAMP(),
     CURRENT_TIMESTAMP(),
-    1 -- ID do PROPOSER: Secretaria Municipal de Cultura
+    1 
 );
 
 -------------------------

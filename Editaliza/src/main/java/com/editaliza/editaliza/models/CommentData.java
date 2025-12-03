@@ -5,15 +5,16 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
-import java.util.Date;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
+import java.util.Date;
 
 // Classe CommentData com JPA/Hibernate
 @Entity
 @Table(name = "comments")
 @EntityListeners(AuditingEntityListener.class)
 public class CommentData {
-    
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -26,7 +27,7 @@ public class CommentData {
 
     // Usando tipo primitivo boolean, non-nullable no banco
     @Column(nullable = false)
-    private boolean approved; 
+    private boolean approved;
 
     @Column(length = 20)
     @Enumerated(EnumType.STRING)
@@ -42,24 +43,36 @@ public class CommentData {
     @Temporal(TemporalType.TIMESTAMP)
     private Date updatedAt;
 
-    // CORRIGIDO: Renomeado para 'author' (Coerência com UserData.listComment)
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
+    @JsonIgnoreProperties({
+            "listComment", // Coleção de comentários do UserData
+            "hibernateLazyInitializer",
+            "handler"
+    })
     private UserData author;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "edital_id", nullable = false)
+    @JsonIgnoreProperties({
+            "listComment", // Coleção principal (listComment)
+            "comments", // Coleção auxiliar/getter (comments)
+            "listTags", // Outra coleção OneToMany/ManyToMany
+            "proposer", // Referência Proposer (prevenção de loop anterior)
+            "hibernateLazyInitializer", // Proxies do Hibernate
+            "handler" // Proxies do Hibernate
+    })
     private Edital edital;
 
     // Construtor padrão
     public CommentData() {
-        this.approved = false; 
+        this.approved = false;
         this.status = CommentStatus.PENDING;
     }
 
     // Construtor com parâmetros
-    public CommentData(String authorName, String content, UserData author, 
-                       Edital edital, Boolean approved, CommentStatus status) {
+    public CommentData(String authorName, String content, UserData author,
+            Edital edital, Boolean approved, CommentStatus status) {
         this();
         this.authorName = authorName;
         this.content = content;
@@ -143,18 +156,18 @@ public class CommentData {
     }
 
     public boolean canBeEditedBy(Long userId) {
-        return this.author.getId().equals(userId) && 
-               CommentStatus.PENDING.equals(this.status);
+        return this.author.getId().equals(userId) &&
+                CommentStatus.PENDING.equals(this.status);
     }
 
     public boolean canBeModerated() {
-        return CommentStatus.PENDING.equals(this.status) || 
-               CommentStatus.FLAGGED.equals(this.status);
+        return CommentStatus.PENDING.equals(this.status) ||
+                CommentStatus.FLAGGED.equals(this.status);
     }
 
     public boolean isPubliclyVisible() {
-        return this.approved && 
-               CommentStatus.APPROVED.equals(this.status);
+        return this.approved &&
+                CommentStatus.APPROVED.equals(this.status);
     }
 
     public String getSummary(int maxLength) {
