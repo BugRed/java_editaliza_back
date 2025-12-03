@@ -1,8 +1,10 @@
 package com.editaliza.editaliza.models;
 import jakarta.persistence.*;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
+
 
 // Classe Artist que herda de UserData
 @Entity
@@ -203,4 +205,10 @@ public class Artist extends UserData {
     public void setListTags(List<TagData> listTags) {
         this.listTags = listTags;
     }
+
+    public List<TagData> getTags() {
+        return listTags;
+    }
+
+
 }

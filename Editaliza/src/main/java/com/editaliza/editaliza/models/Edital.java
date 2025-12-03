@@ -2,17 +2,21 @@ package com.editaliza.editaliza.models;
 
 import jakarta.persistence.*;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import java.util.Date;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 // Classe Edital com JPA/Hibernate
 @Entity
 @Table(name = "editais")
 @EntityListeners(AuditingEntityListener.class)
+@JsonIgnoreProperties({ "listEdital", "openEditais", "hibernateLazyInitializer", "handler" })
 public class Edital {
 
     @Id
@@ -59,6 +63,7 @@ public class Edital {
     // CORRIGIDO: Tipo alterado para Proposer (Coerência com a regra de negócio)
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "proposer_id", nullable = false)
+    @JsonIgnoreProperties({ "listEdital", "openEditais" })
     private Proposer proposer;
 
     @ManyToMany(cascade = { CascadeType.PERSIST, CascadeType.MERGE })
@@ -66,7 +71,7 @@ public class Edital {
     private List<TagData> listTags;
 
     @OneToMany(mappedBy = "edital", cascade = CascadeType.ALL, orphanRemoval = true)
-    @JsonIgnore
+    @JsonIgnoreProperties("edital")
     private List<CommentData> listComment;
 
     // Construtor padrão
@@ -333,11 +338,16 @@ public class Edital {
         this.listComment = listComment;
     }
 
+    @JsonIgnore
     public List<CommentData> getComments() {
         return comments;
     }
 
     public void setComments(List<CommentData> comments) {
         this.comments = comments;
+    }
+
+    public Map<String,Object> getTags() {
+        return Map.of("tags", this.listTags);
     }
 }

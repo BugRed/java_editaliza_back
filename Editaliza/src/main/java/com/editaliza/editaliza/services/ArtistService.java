@@ -42,7 +42,6 @@ public class ArtistService {
     // WRITE OPERATIONS
     // -------------------------------------------------------------------------
 
-    @SuppressWarnings("unchecked")
     @Transactional
     public Artist createArtist(Artist artist) {
         // A validação de nome, email e CPF já ocorre no @PrePersist da entidade
@@ -52,10 +51,16 @@ public class ArtistService {
             throw new BusinessException("Falha na criação do Artista: " + e.getMessage());
         }
 
-        // Validação adicional: garante que o email não está em uso (além do unique do DB)
-        if (((Optional<Artist>) artistRepository.findByEmail(artist.getEmail())).isPresent()) {
+        // Validação adicional: garante que o email não está em uso (corrigindo o NullPointerException anterior)
+        Optional<Artist> existingArtistOptional = artistRepository.findByEmail(artist.getEmail());
+        
+        if (existingArtistOptional.isPresent()) {
             throw new BusinessException("Email já cadastrado");
         }
+
+        // 🌟 A CORREÇÃO CRÍTICA PARA O ERRO 'NOT-NULL createdAt' 🌟
+        // Garante que os campos de data sejam preenchidos antes de salvar.
+        artist.updateTimestamp();
 
         return artistRepository.save(artist);
     }
@@ -66,7 +71,6 @@ public class ArtistService {
 
         // 1. Atualiza os campos
         artist.setName(artistDetails.getName());
-        // A atualização do Email/CPF deve ser tratada com cuidado, requerendo regras de negócio mais robustas
         // Por simplicidade, assumimos que apenas o nome e imgUrl serão atualizados
         artist.setImgUrl(artistDetails.getImgUrl());
         
@@ -77,6 +81,9 @@ public class ArtistService {
         } catch (IllegalArgumentException e) {
             throw new BusinessException("Falha na atualização do Artista: " + e.getMessage());
         }
+        
+        // Garante que o updatedAt seja atualizado
+        artist.updateTimestamp();
 
         return artistRepository.save(artist);
     }

@@ -3,6 +3,9 @@ import jakarta.persistence.*;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
+
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
 import java.util.Date;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,6 +16,7 @@ import java.util.regex.Pattern;
 @Entity
 @Table(name = "tags")
 @EntityListeners(AuditingEntityListener.class)
+@JsonIgnoreProperties({"artists", "editais"})
 public class TagData {
     
     @Id

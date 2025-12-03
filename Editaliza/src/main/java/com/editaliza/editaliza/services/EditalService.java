@@ -24,7 +24,8 @@ public class EditalService {
     private final ProposerRepository proposerRepository;
     private final TagRepository tagRepository;
 
-    public EditalService(EditalRepository editalRepository, ProposerRepository proposerRepository, TagRepository tagRepository) {
+    public EditalService(EditalRepository editalRepository, ProposerRepository proposerRepository,
+            TagRepository tagRepository) {
         this.editalRepository = editalRepository;
         this.proposerRepository = proposerRepository;
         this.tagRepository = tagRepository;
@@ -52,31 +53,38 @@ public class EditalService {
     // WRITE OPERATIONS
     // -------------------------------------------------------------------------
 
+    // -------------------------------------------------------------------------
+    // CREATE OPERATIONS
+    // -------------------------------------------------------------------------
+
     @Transactional
     public Edital createEdital(Edital edital, Long proposerId) {
-        // 1. Busca e valida o Proponente
         Proposer proposer = proposerRepository.findById(proposerId)
-                .orElseThrow(() -> new ResourceNotFoundException("Proponente", "ID", proposerId));
+                .orElseThrow(() -> new ResourceNotFoundException("Proposer", "ID", proposerId));
 
-        // 2. Seta o relacionamento (gerenciamento bidirecional no Proposer.addEdital)
-        proposer.addEdital(edital);
-        edital.setProposer(proposer);
-
-        // 3. Validação de Regra de Negócio
-        try {
-            edital.validate();
-        } catch (IllegalArgumentException e) {
-            throw new BusinessException("Falha na validação do Edital: " + e.getMessage());
+        // CORREÇÃO CRÍTICA: Preenche as datas 'createdAt' e 'updatedAt'
+        // manualmente se estiverem nulas, como fallback para o Auditing que falhou.
+        Date now = new Date();
+        if (edital.getCreatedAt() == null) {
+            edital.setCreatedAt(now);
+        }
+        // É boa prática preencher updatedAt também
+        if (edital.getUpdatedAt() == null) {
+            edital.setUpdatedAt(now);
         }
 
-        // 4. Salva (Proposer será atualizado via Cascade/Auditing)
+        edital.setProposer(proposer);
+
+        // Gerencia o relacionamento bidirecional no Proposer (Boa Prática)
+        proposer.addEdital(edital);
+
         return editalRepository.save(edital);
     }
 
     @Transactional
     public Edital updateEdital(Long id, Edital editalDetails) {
         Edital edital = findEditalById(id);
-        
+
         // Regra de Negócio: Não pode editar um Edital Cancelado
         if (EditalStatus.CANCELLED.equals(edital.getStatus())) {
             throw new BusinessException("Não é permitido editar um Edital Cancelado.");
@@ -107,19 +115,21 @@ public class EditalService {
 
         // Lógica de transição de status
         if (edital.getStatus().equals(EditalStatus.CANCELLED)) {
-             throw new BusinessException("Um Edital Cancelado não pode mudar de status.");
+            throw new BusinessException("Um Edital Cancelado não pode mudar de status.");
         }
-        
-        // Implementar lógica de transição permitida (ex: DRAFT -> PUBLISHED -> OPEN -> CLOSED)
+
+        // Implementar lógica de transição permitida (ex: DRAFT -> PUBLISHED -> OPEN ->
+        // CLOSED)
         // Por simplicidade, faremos a transição direta
         edital.setStatus(newStatus);
-        
+
         // Se for para PUBLISHED, sete a data de publicação se estiver nula
         if (EditalStatus.PUBLISHED.equals(newStatus) && edital.getPublishDate() == null) {
             edital.setPublishDate(new Date());
         }
 
-        // O Edital.updateStatus() pode ser chamado por um cronjob, mas aqui o status é forçado.
+        // O Edital.updateStatus() pode ser chamado por um cronjob, mas aqui o status é
+        // forçado.
         edital.updateTimestamp();
 
         return editalRepository.save(edital);
@@ -128,19 +138,21 @@ public class EditalService {
     @Transactional
     public void deleteEdital(Long id) {
         Edital edital = findEditalById(id);
-        
-        // Regra de Negócio: Não deletar editais abertos/publicados, apenas rascunhos ou cancelados.
+
+        // Regra de Negócio: Não deletar editais abertos/publicados, apenas rascunhos ou
+        // cancelados.
         if (EditalStatus.OPEN.equals(edital.getStatus()) || EditalStatus.PUBLISHED.equals(edital.getStatus())) {
-            throw new BusinessException("Não é permitido deletar um Edital que não seja rascunho, fechado ou cancelado.");
+            throw new BusinessException(
+                    "Não é permitido deletar um Edital que não seja rascunho, fechado ou cancelado.");
         }
 
         // Garante a remoção bidirecional (Proposer.removeEdital)
-        edital.getProposer().removeEdital(edital.getId()); 
-        
+        edital.getProposer().removeEdital(edital.getId());
+
         // A remoção de Comentários é garantida pelo `orphanRemoval=true` em Edital.java
         editalRepository.delete(edital);
     }
-    
+
     // -------------------------------------------------------------------------
     // TAG MANAGEMENT
     // -------------------------------------------------------------------------
@@ -158,7 +170,7 @@ public class EditalService {
     @Transactional
     public Edital removeTagFromEdital(Long editalId, Long tagId) {
         Edital edital = findEditalById(editalId);
-        
+
         edital.removeTag(tagId); // Método de conveniência na entidade
         return editalRepository.save(edital);
     }

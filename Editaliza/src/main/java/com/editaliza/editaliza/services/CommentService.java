@@ -2,6 +2,7 @@
 package com.editaliza.editaliza.services;
 
 import com.editaliza.editaliza.models.CommentData;
+import com.editaliza.editaliza.models.CommentStatus;
 import com.editaliza.editaliza.models.Edital;
 import com.editaliza.editaliza.models.UserData;
 import com.editaliza.editaliza.repositories.CommentRepository;
@@ -138,5 +139,41 @@ public class CommentService {
         }
 
         return commentRepository.save(comment);
+    }
+
+    @Transactional // Necessário para operações de escrita (INSERT)
+    public CommentData createComment(Long userId, Long editalId, String content) {
+
+        // 1. Busca o Autor (Usuário)
+        UserData author = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuário", "ID", userId));
+
+        // 2. Busca o Edital
+        Edital edital = editalRepository.findById(editalId)
+                .orElseThrow(() -> new ResourceNotFoundException("Edital", "ID", editalId));
+
+        // 3. Cria a entidade CommentData
+        CommentData newComment = new CommentData();
+
+        // 4. Define os relacionamentos e o conteúdo
+        newComment.setContent(content);
+        newComment.setAuthor(author);
+        newComment.setEdital(edital);
+
+        // 5. Define o status inicial (Regra de Negócio: PENDING e não Aprovado)
+        newComment.setStatus(CommentStatus.PENDING);
+        newComment.setApproved(false);
+
+        // 6. Define o nome do autor (para denormalização no banco)
+        newComment.setAuthorName(author.getName());
+
+        // 7. Garante a atualização bidirecional nas listas (Boa Prática)
+        // Isso é opcional, mas garante que os objetos em memória estejam sincronizados
+        // e que as coleções LAZY possam ser carregadas corretamente.
+        author.addComment(newComment); // Assumindo que UserData tem addComment
+        edital.addComment(newComment); // Assumindo que Edital tem addComment
+
+        // 8. Salva o novo comentário
+        return commentRepository.save(newComment);
     }
 }

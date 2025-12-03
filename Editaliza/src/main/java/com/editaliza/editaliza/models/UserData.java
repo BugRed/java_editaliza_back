@@ -2,6 +2,8 @@ package com.editaliza.editaliza.models;
 
 import jakarta.persistence.*;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
 import java.util.Date;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,8 +23,8 @@ public abstract class UserData {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     @Column(nullable = false)
-    @JsonIgnore // Garante que a senha não seja serializada para JSON
     private String password;
 
     @Column(nullable = false, length = 100)
@@ -46,7 +48,6 @@ public abstract class UserData {
 
     // Coluna para o tipo de usuário (preenchida automaticamente pelo JPA)
     @Column(name = "user_type", insertable = false, updatable = false)
-    @SuppressWarnings("unused")
     private String userType;
 
     // Relacionamento OTM para CommentData. MappedBy deve ser "author"
@@ -71,8 +72,11 @@ public abstract class UserData {
     // Método abstrato obrigatório para retornar o tipo de usuário
     public abstract String getUserType();
 
-    // Método para atualizar updatedAt manualmente (Redundante com Auditing, mas mantido)
+    // 🌟 CORREÇÃO CRÍTICA: Agora garante que createdAt é preenchido na criação
     public void updateTimestamp() {
+        if (this.createdAt == null) {
+            this.createdAt = new Date(); // ⬅️ Nova linha para resolver o erro NOT-NULL
+        }
         this.updatedAt = new Date();
     }
 

@@ -1,14 +1,23 @@
 package com.editaliza.editaliza.models;
+
 import jakarta.persistence.*;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+
 import java.util.ArrayList;
 import java.util.List;
 
 // Classe Proposer que herda de UserData
 @Entity
 @DiscriminatorValue("PROPOSER")
+@JsonIgnoreProperties({
+        "openEditais",
+        "expiredEditais", // O JSON do erro anterior mostrava expiredEditais, melhor ignorar também.
+        "hibernateLazyInitializer",
+        "handler"
+})
 public class Proposer extends UserData {
-    
+
     // CORREÇÃO CRÍTICA: nullable alterado para TRUE para a estratégia SINGLE_TABLE.
     // A obrigatoriedade é garantida pela validação da aplicação (validateCnpj()).
     @Column(nullable = true, unique = true, length = 18)
@@ -63,8 +72,8 @@ public class Proposer extends UserData {
             return false;
         }
 
-        int[] weights1 = {5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2};
-        int[] weights2 = {6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2};
+        int[] weights1 = { 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2 };
+        int[] weights2 = { 6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2 };
 
         int sum = 0;
         for (int i = 0; i < 12; i++) {
@@ -148,9 +157,9 @@ public class Proposer extends UserData {
     // Método para remover edital da lista
     public void removeEdital(Long editalId) {
         Edital editalToRemove = this.listEdital.stream()
-            .filter(edital -> edital.getId() != null && edital.getId().equals(editalId))
-            .findFirst()
-            .orElse(null);
+                .filter(edital -> edital.getId() != null && edital.getId().equals(editalId))
+                .findFirst()
+                .orElse(null);
 
         if (editalToRemove != null) {
             this.listEdital.remove(editalToRemove);
@@ -162,30 +171,30 @@ public class Proposer extends UserData {
     // Método para obter edital por ID
     public Edital getEditalById(Long editalId) {
         return this.listEdital.stream()
-            .filter(edital -> edital.getId() != null && edital.getId().equals(editalId))
-            .findFirst()
-            .orElse(null);
+                .filter(edital -> edital.getId() != null && edital.getId().equals(editalId))
+                .findFirst()
+                .orElse(null);
     }
 
     // Método para contar editais por status
     public long countEditalsByStatus(EditalStatus status) {
         return this.listEdital.stream()
-            .filter(edital -> status.equals(edital.getStatus()))
-            .count();
+                .filter(edital -> status.equals(edital.getStatus()))
+                .count();
     }
 
     // Método para obter editais abertos
     public List<Edital> getOpenEditais() {
         return this.listEdital.stream()
-            .filter(Edital::isOpen)
-            .toList();
+                .filter(Edital::isOpen)
+                .toList();
     }
 
     // Método para obter editais expirados
     public List<Edital> getExpiredEditais() {
         return this.listEdital.stream()
-            .filter(Edital::isExpired)
-            .toList();
+                .filter(Edital::isExpired)
+                .toList();
     }
 
     // Getters e Setters
